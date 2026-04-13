@@ -199,6 +199,10 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                 "showCallkitIncoming" -> {
                     val data = Data(call.arguments() ?: HashMap())
                     data.from = "notification"
+                    println("#######showCallkitIncoming")
+               
+
+
                     //send BroadcastReceiver
                     context?.sendBroadcast(
                         CallkitIncomingBroadcastReceiver.getIntentIncoming(
@@ -206,7 +210,9 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                             data.toBundle()
                         )
                     )
-
+                    println("#######showCallkitIncoming ${context == null}")
+                    println("#######showCallkitIncoming ${data.toBundle()}")
+                    println("#######showCallkitIncoming 2")
                     result.success(true)
                 }
 
@@ -392,6 +398,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
             instance.callkitNotificationManager?.destroy()
             instance.callkitSoundPlayerManager = null
             instance.callkitNotificationManager = null
+            instance.context = null
         }
     }
 
@@ -411,7 +418,6 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
     }
 
     override fun onDetachedFromActivity() {
-        instance.context = null
         instance.activity = null
     }
 

@@ -22,6 +22,7 @@ class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
 
         fun getIntentIncoming(context: Context, data: Bundle?) =
             Intent(context, CallkitIncomingBroadcastReceiver::class.java).apply {
+                println("#######getIntentIncoming")
                 action = "${context.packageName}.${CallkitConstants.ACTION_CALL_INCOMING}"
                 putExtra(CallkitConstants.EXTRA_CALLKIT_INCOMING_DATA, data)
             }
@@ -93,11 +94,13 @@ class CallkitIncomingBroadcastReceiver : BroadcastReceiver() {
         val data = intent.extras?.getBundle(CallkitConstants.EXTRA_CALLKIT_INCOMING_DATA) ?: return
         when (action) {
             "${context.packageName}.${CallkitConstants.ACTION_CALL_INCOMING}" -> {
+                println("#######ACTION_CALL_INCOMING")
                 try {
                     getCallkitNotificationManager()?.showIncomingNotification(data)
                     sendEventFlutter(CallkitConstants.ACTION_CALL_INCOMING, data)
                     addCall(context, Data.fromBundle(data))
                 } catch (error: Exception) {
+                    println("#######ACTION_CALL_INCOMING error")
                     Log.e(TAG, null, error)
                 }
             }
