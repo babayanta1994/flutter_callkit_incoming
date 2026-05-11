@@ -16,12 +16,15 @@ enum Event {
   actionCallDecline,
   actionCallEnded,
   actionCallTimeout,
+  actionCallConnected,
   actionCallCallback,
   actionCallToggleHold,
   actionCallToggleMute,
   actionCallToggleDmtf,
   actionCallToggleGroup,
   actionCallToggleAudioSession,
+  actionCallToggleSpeaker,
+  actionDebugLog,
   actionCallCustom,
 }
 
@@ -43,6 +46,8 @@ extension EventX on Event {
         return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_ENDED';
       case Event.actionCallTimeout:
         return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_TIMEOUT';
+      case Event.actionCallConnected:
+        return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_CONNECTED';
       case Event.actionCallCallback:
         return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_CALLBACK';
       case Event.actionCallToggleHold:
@@ -55,6 +60,10 @@ extension EventX on Event {
         return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_TOGGLE_GROUP';
       case Event.actionCallToggleAudioSession:
         return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_TOGGLE_AUDIO_SESSION';
+      case Event.actionCallToggleSpeaker:
+        return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_TOGGLE_SPEAKER';
+      case Event.actionDebugLog:
+        return 'com.hiennv.flutter_callkit_incoming.ACTION_DEBUG_LOG';
       case Event.actionCallCustom:
         return 'com.hiennv.flutter_callkit_incoming.ACTION_CALL_CUSTOM';
     }

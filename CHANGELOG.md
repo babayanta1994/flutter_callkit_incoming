@@ -1,3 +1,79 @@
+## 3.0.11
+* iOS: CallKit UIのスピーカーボタン操作によるAudioSessionルート変更を監視し、`ACTION_CALL_TOGGLE_SPEAKER`イベントとしてDart側へ通知するように変更。
+
+## 3.0.10
+* Android: 不在着信通知が溜まり続けると、Android OS の「1 パッケージあたり 50 件」の同時通知上限に達して、以降の着信 push / 不在着信通知がサイレントに drop される問題を修正。`showMissCallNotification` および `showIncomingNotification` 発行前に `callkit_missed_channel_id` のアクティブ通知が上限 (40 件) 以上溜まっていたら、古い (postTime が小さい) ものから順に `cancel()` して、着信通知 / 着信中通知 / foreground service 通知などを含む複数通知用の十分な空き枠を確保するようにした。
+
+## 3.0.9
+* iOS: `CXProvider` の `configuration` を `initCallkitProvider` 呼び出し毎に更新するように変更。従来は初回作成時のみ設定していたため、着信音（`ringtoneSound`）が最初のコールの設定にキャッシュされ、以降のコールで異なる着信音を指定しても反映されない問題を修正。
+
+## 3.0.8
+* iOS: `configureAudioSession()` から `setActive()` の呼び出しを削除。AudioSession の active 状態管理は CallKit（`didActivateAudioSession` / `didDeactivateAudioSession`）に委譲し、プラグイン側では Category / Mode / SampleRate / IOBufferDuration の設定のみ行うように変更。
+
+## 3.0.7
+* Android: アプリがタスク一覧からスワイプで終了された後、バックグラウンドでコール着信した際に通知が表示されない問題を修正。`initSharedInstance`のelse分岐で`context`がnullの場合に復元するように変更。
+* Android: `showCallkitIncoming`のメソッドハンドラーで通知を直接表示するように変更。`sendBroadcast`の非同期配信と`onDetachedFromEngine`の競合により通知が表示されない問題を回避。
+* Android: BroadcastReceiverの`ACTION_CALL_INCOMING`ハンドラーから`showIncomingNotification`と`addCall`を削除し、Flutterイベント配信のみを行うように変更。これにより着信音が二重に再生される問題を修正。
+
+## 3.0.6
+* CallManager.startCall および SwiftFlutterCallkitIncomingPlugin.startCall にオプションの completion コールバックパラメータを追加。CXCallController のトランザクションが成功し、CXProvider へのcall update報告が完了した後に completion が呼ばれます。
+
+## 3.0.5
+* `AndroidParams` に `ongoingCallNotificationChannelName` フィールドを追加。Dart側からAndroid通話中通知チャネル名をカスタマイズできるよう対応。
+
+## 3.0.4
+* iOS: 複数コール時の応答済み/未応答判定を改善。コール終了時に、そのコールが実際に応答済みかをUUIDで確認することで、複数のコールがある場合でも正確に判定できるように修正。CallKitの仕様上、NSUserActivityの作成は完全には防げないが、アプリ側で防御的にハンドリングすることで、意図しないコールバック処理を防止。
+
+## 3.0.3
+* マイク権限がない場合のフォアグラウンドサービスクラッシュを修正。マイク権限が付与されていない場合はMICROPHONEサービスタイプを除外してフォアグラウンドサービスを開始するように変更。
+
+## 3.0.2
+* CallkitNotificationServiceにMICROPHONEとMEDIA_PLAYBACKのForeground Serviceタイプを追加。TRTCなどのリアルタイム通信で必要なサービスタイプをCallKitの通知で兼任できるようになり、通知の重複を防止。
+
+## 3.0.1
+* Popopo Custom Fix. 不在着信通知にアバター画像を設定すると二重に通知が表示される不具合を修正。
+
+## 3.0.0
+* Using Plugin DSL for Android, thank @AAkira https://github.com/hiennguyen92/flutter_callkit_incoming/pull/743
+* Add Android native callback, thank @joshoconnor89 https://github.com/hiennguyen92/flutter_callkit_incoming/pull/736
+* Improve plugin lifecycle, thank @lohzi97 https://github.com/hiennguyen92/flutter_callkit_incoming/pull/746
+* Fixed some bugs.
+
+## 2.5.8
+* Fix OnGoing notification Android
+* Add missed call notification for iOS(notification/callback action - need to setup more in AppDelegate.swift)
+* Add `requestNotificationPermission` for iOS
+
+## 2.5.7
+* Fix build Android
+* Fix stop sound notification when screen off Android
+
+## 2.5.6
+* Fix bug duplicate permission Android
+* Replaces MediaPlayer with Ringtone Android
+* Fix bug notification channel Android
+* Stop sound notification when screen off Android
+
+## 2.5.5
+* Fix bug duplicate permission Android
+
+## 2.5.4
+* Fix bug custom permission Android
+* Remove calling notification when task remove
+* Fixed calling notification show
+* Fixed some bugs.
+
+## 2.5.3
+* Update Android 14+ compatibility(force CallStyle/`FOREGROUND_SERVICE_PHONE_CALL` for https://developer.android.com/about/versions/14/behavior-changes-all#non-dismissable-notifications)
+* Change structure Notification/Sound on Android
+* Update get avatar from assets(Android), thanks @Ricky-yu https://github.com/hiennguyen92/flutter_callkit_incoming/pull/674
+* Add `isAccepted` properties for iOS and only show facetime button if support video, thank @td2thinh https://github.com/hiennguyen92/flutter_callkit_incoming/pull/673
+* Fixed some bugs.
+
+## 2.5.3-alpha
+* Update Android 14+ compatibility(force CallStyle/`FOREGROUND_SERVICE_PHONE_CALL` for https://developer.android.com/about/versions/14/behavior-changes-all#non-dismissable-notifications)
+* Fixed some bugs.
+
 ## 2.5.2
 * Add notification calling for Android `callingNotification`, thank @ebsangam https://github.com/hiennguyen92/flutter_callkit_incoming/pull/662
 * Add `logoUrl` properties (inside android prop) 
