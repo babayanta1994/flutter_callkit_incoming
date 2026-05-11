@@ -2,7 +2,6 @@ import Flutter
 import UIKit
 import CallKit
 import AVFoundation
-import UserNotifications
 
 @available(iOS 10.0, *)
 public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProviderDelegate {
@@ -15,9 +14,7 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
     static let ACTION_CALL_DECLINE = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_DECLINE"
     static let ACTION_CALL_ENDED = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_ENDED"
     static let ACTION_CALL_TIMEOUT = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_TIMEOUT"
-    static let ACTION_CALL_CALLBACK = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_CALLBACK"
     static let ACTION_CALL_CUSTOM = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_CUSTOM"
-    static let ACTION_CALL_CONNECTED = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_CONNECTED"
     
     static let ACTION_CALL_TOGGLE_HOLD = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_TOGGLE_HOLD"
     static let ACTION_CALL_TOGGLE_MUTE = "com.hiennv.flutter_callkit_incoming.ACTION_CALL_TOGGLE_MUTE"
@@ -94,40 +91,32 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
         switch call.method {
         case "showCallkitIncoming":
             guard let args = call.arguments else {
-                result(true)
+                result("OK")
                 return
             }
             if let getArgs = args as? [String: Any] {
                 self.data = Data(args: getArgs)
                 showCallkitIncoming(self.data!, fromPushKit: false)
             }
-            result(true)
+            result("OK")
             break
         case "showMissCallNotification":
-            guard let args = call.arguments else {
-                result(true)
-                return
-            }
-            if let getArgs = args as? [String: Any] {
-                self.data = Data(args: getArgs)
-                self.showMissedCallNotification(data!)
-            }
-            result(true)
+            result("OK")
             break
         case "startCall":
             guard let args = call.arguments else {
-                result(true)
+                result("OK")
                 return
             }
             if let getArgs = args as? [String: Any] {
                 self.data = Data(args: getArgs)
                 self.startCall(self.data!, fromPushKit: false)
             }
-            result(true)
+            result("OK")
             break
         case "endCall":
             guard let args = call.arguments else {
-                result(true)
+                result("OK")
                 return
             }
             if(self.isFromPushKit){
@@ -138,18 +127,18 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
                     self.endCall(self.data!)
                 }
             }
-            result(true)
+            result("OK")
             break
         case "muteCall":
             guard let args = call.arguments as? [String: Any] ,
                   let callId = args["id"] as? String,
                   let isMuted = args["isMuted"] as? Bool else {
-                result(true)
+                result("OK")
                 return
             }
             
             self.muteCall(callId, isMuted: isMuted)
-            result(true)
+            result("OK")
             break
         case "isMuted":
             guard let args = call.arguments as? [String: Any] ,
@@ -168,15 +157,15 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
             guard let args = call.arguments as? [String: Any] ,
                   let callId = args["id"] as? String,
                   let onHold = args["isOnHold"] as? Bool else {
-                result(true)
+                result("OK")
                 return
             }
             self.holdCall(callId, onHold: onHold)
-            result(true)
+            result("OK")
             break
         case "callConnected":
             guard let args = call.arguments else {
-                result(true)
+                result("OK")
                 return
             }
             if(self.isFromPushKit){
@@ -187,51 +176,41 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
                     self.connectedCall(self.data!)
                 }
             }
-            result(true)
+            result("OK")
             break
         case "activeCalls":
             result(self.callManager.activeCalls())
             break;
         case "endAllCalls":
             self.callManager.endCallAlls()
-            result(true)
+            result("OK")
             break
         case "getDevicePushTokenVoIP":
             result(self.getDevicePushTokenVoIP())
             break;
         case "silenceEvents":
             guard let silence = call.arguments as? Bool else {
-                result(true)
+                result("OK")
                 return
             }
             
             self.silenceEvents = silence
-            result(true)
+            result("OK")
             break;
-        case "requestNotificationPermission":
-            guard let args = call.arguments else {
-                result(true)
-                return
-            }
-            if let getArgs = args as? [String: Any] {
-                self.requestNotificationPermission(getArgs)
-            }
-            result(true)
+        case "requestNotificationPermission": 
+            result("OK")
             break
          case "requestFullIntentPermission": 
-            result(true)
-            break
-         case "canUseFullScreenIntent": 
-            result(true)
+            result("OK")
             break
         case "hideCallkitIncoming":
-            result(true)
+            result("OK")
             break
         case "endNativeSubsystemOnly":
-            result(true)
+            result("OK")
             break
         case "setAudioRoute":
-            result(true)
+            result("OK")
             break
         default:
             result(FlutterMethodNotImplemented)
@@ -261,50 +240,6 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
             self.data = data
         }
         
-        if(data.isShowMissedCallNotification){
-            CallkitNotificationManager.shared.addNotificationCategory(data.missedNotificationCallbackText)
-        }
-        
-        var handle: CXHandle?
-        handle = CXHandle(type: self.getHandleType(data.handleType), value: data.getEncryptHandle())
-        
-        let callUpdate = CXCallUpdate()
-
-        callUpdate.remoteHandle = handle
-        callUpdate.supportsDTMF = data.supportsDTMF
-        callUpdate.supportsHolding = data.supportsHolding
-        callUpdate.supportsGrouping = data.supportsGrouping
-        callUpdate.supportsUngrouping = data.supportsUngrouping
-        callUpdate.hasVideo = data.type > 0 ? true : false
-        callUpdate.localizedCallerName = data.nameCaller
-        
-        initCallkitProvider(data)
-        
-        let uuid = UUID(uuidString: data.uuid)
-        
-        self.configureAudioSession()
-        self.sharedProvider?.reportNewIncomingCall(with: uuid!, update: callUpdate) { error in
-            if(error == nil) {
-                self.configureAudioSession()
-                let call = Call(uuid: uuid!, data: data)
-                call.handle = data.handle
-                self.callManager.addCall(call)
-                self.sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_INCOMING, data.toJSON())
-                self.endCallNotExist(data)
-            }
-        }
-    }
-    
-    @objc public func showCallkitIncoming(_ data: Data, fromPushKit: Bool, completion: @escaping () -> Void) {
-        self.isFromPushKit = fromPushKit
-        if(fromPushKit){
-            self.data = data
-        }
-        
-        if(data.isShowMissedCallNotification){
-            CallkitNotificationManager.shared.addNotificationCategory(data.missedNotificationCallbackText)
-        }
-        
         var handle: CXHandle?
         handle = CXHandle(type: self.getHandleType(data.handleType), value: data.getEncryptHandle())
         
@@ -321,19 +256,18 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
         
         let uuid = UUID(uuidString: data.uuid)
         
+        configurAudioSession()
         self.sharedProvider?.reportNewIncomingCall(with: uuid!, update: callUpdate) { error in
             if(error == nil) {
-                self.configureAudioSession()
+                self.configurAudioSession()
                 let call = Call(uuid: uuid!, data: data)
                 call.handle = data.handle
                 self.callManager.addCall(call)
                 self.sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_INCOMING, data.toJSON())
                 self.endCallNotExist(data)
             }
-            completion()
         }
     }
-    
     
     @objc public func startCall(_ data: Data, fromPushKit: Bool) {
         self.isFromPushKit = fromPushKit
@@ -439,7 +373,6 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
         guard let call = self.callManager.callWithUUID(uuid: UUID(uuidString: data.uuid)!) else {
             return
         }
-        self.showMissedCallNotification(data)
         sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_TIMEOUT, data.toJSON())
         if let appDelegate = UIApplication.shared.delegate as? CallkitIncomingAppDelegate {
             appDelegate.onTimeOut(call)
@@ -495,7 +428,7 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
         return configuration
     }
     
-    func sendDefaultAudioInterruptionNotificationToStartAudioResource(){
+    func sendDefaultAudioInterruptionNofificationToStartAudioResource(){
         var userInfo : [AnyHashable : Any] = [:]
         let intrepEndeRaw = AVAudioSession.InterruptionType.ended.rawValue
         userInfo[AVAudioSessionInterruptionTypeKey] = intrepEndeRaw
@@ -503,7 +436,7 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
         NotificationCenter.default.post(name: AVAudioSession.interruptionNotification, object: self, userInfo: userInfo)
     }
     
-    func configureAudioSession(){
+    func configurAudioSession(){
         if data?.configureAudioSession != false {
             let session = AVAudioSession.sharedInstance()
             do{
@@ -570,7 +503,7 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
     public func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         let call = Call(uuid: action.callUUID, data: self.data!, isOutGoing: true)
         call.handle = action.handle.value
-        configureAudioSession()
+        configurAudioSession()
         call.hasStartedConnectDidChange = { [weak self] in
             self?.sharedProvider?.reportOutgoingCall(with: call.uuid, startedConnectingAt: call.connectData)
         }
@@ -588,16 +521,13 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
             action.fail()
             return
         }
-        self.configureAudioSession()
+        self.configurAudioSession()
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(1200)) {
-            self.configureAudioSession()
+            self.configurAudioSession()
         }
-
-
         call.hasConnectDidChange = { [weak self] in
             self?.sharedProvider?.reportOutgoingCall(with: call.uuid, connectedAt: call.connectedData)
         }
-        self.data?.isAccepted = true
         self.answerCall = call
         sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_ACCEPT, self.data?.toJSON())
         if let appDelegate = UIApplication.shared.delegate as? CallkitIncomingAppDelegate {
@@ -606,6 +536,8 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
             action.fulfill()
         }
     }
+
+
     
 //    private func checkUnlockedAndFulfill(action: CXAnswerCallAction, counter: Int) {
 //        if UIApplication.shared.isProtectedDataAvailable {
@@ -711,11 +643,11 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
         }
 
         if(self.answerCall?.hasConnected ?? false){
-            sendDefaultAudioInterruptionNotificationToStartAudioResource()
+            sendDefaultAudioInterruptionNofificationToStartAudioResource()
             return
         }
         if(self.outgoingCall?.hasConnected ?? false){
-            sendDefaultAudioInterruptionNotificationToStartAudioResource()
+            sendDefaultAudioInterruptionNofificationToStartAudioResource()
             return
         }
         self.outgoingCall?.startCall(withAudioSession: audioSession) {success in
@@ -729,8 +661,8 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
                 self.answerCall?.startAudio()
             }
         }
-        sendDefaultAudioInterruptionNotificationToStartAudioResource()
-        configureAudioSession()
+        sendDefaultAudioInterruptionNofificationToStartAudioResource()
+        configurAudioSession()
 
         self.sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_TOGGLE_AUDIO_SESSION, [ "isActivate": true ])
     }
@@ -755,45 +687,6 @@ public class SwiftFlutterCallkitIncomingPlugin: NSObject, FlutterPlugin, CXProvi
     
     private func sendHoldEvent(_ id: String, _ isOnHold: Bool) {
         self.sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_TOGGLE_HOLD, [ "id": id, "isOnHold": isOnHold ])
-    }
-    
-    @objc public func sendCallbackEvent(_ data: [String: Any]?) {
-        self.sendEvent(SwiftFlutterCallkitIncomingPlugin.ACTION_CALL_CALLBACK, data)
-    }
-    
-    
-    private func requestNotificationPermission(_ map: [String: Any]) {
-        CallkitNotificationManager.shared.requestNotificationPermission(map)
-    }
-    
-    
-    private func showMissedCallNotification(_ data: Data) {
-        if(!data.isShowMissedCallNotification){
-            return
-        }
-        
-        let content = UNMutableNotificationContent()
-        content.title = "\(data.nameCaller)"
-        content.body = "\(data.missedNotificationSubtitle)"
-        content.sound = UNNotificationSound.default
-        content.categoryIdentifier = "MISSED_CALL_CATEGORY"
-        content.userInfo = data.toJSON()
-
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-
-        let request = UNNotificationRequest(
-            identifier: data.uuid,
-            content: content,
-            trigger: trigger
-        )
-
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error = error {
-                print("Error scheduling missed call notification: \(error)")
-            } else {
-                print("Missed call notification scheduled.")
-            }
-        }
     }
     
 }

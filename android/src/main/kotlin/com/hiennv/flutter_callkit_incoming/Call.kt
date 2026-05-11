@@ -109,7 +109,7 @@ data class Data(val args: Map<String, Any?>) {
     var isAccepted: Boolean = false
 
     @JsonProperty("callingNotificationId")
-    var callingNotificationId: String? = null
+    var callingNotificationId: Int? = null
 
     @JsonProperty("isShowCallingNotification")
     var isShowCallingNotification: Boolean = true
@@ -161,7 +161,6 @@ data class Data(val args: Map<String, Any?>) {
         isImportant = android["isImportant"] as? Boolean ?: false
         isBot = android["isBot"] as? Boolean ?: false
 
-
         val missedNotification: Map<String, Any?>? =
             args["missedCallNotification"] as? Map<String, Any?>?
 
@@ -186,7 +185,7 @@ data class Data(val args: Map<String, Any?>) {
             args["callingNotification"] as? Map<String, Any?>?
 
         if (callingNotification != null) {
-            callingNotificationId = callingNotification["id"] as? String?
+            callingNotificationId = callingNotification["id"] as? Int?
             callingNotificationSubtitle = callingNotification["subtitle"] as? String?
             //callingNotificationCount = missedNotification["count"] as? Int? ?: 1
             callingNotificationHangupText = callingNotification["callbackText"] as? String?
@@ -247,11 +246,12 @@ data class Data(val args: Map<String, Any?>) {
             missedNotificationCallbackText
         )
 
-        bundle.putString(
-            CallkitConstants.EXTRA_CALLKIT_CALLING_ID,
-            callingNotificationId
-        )
-
+        callingNotificationId?.let {
+            bundle.putInt(
+                CallkitConstants.EXTRA_CALLKIT_CALLING_ID,
+                it
+            )
+        }
         bundle.putBoolean(
             CallkitConstants.EXTRA_CALLKIT_CALLING_SHOW,
             isShowCallingNotification
@@ -367,7 +367,7 @@ data class Data(val args: Map<String, Any?>) {
                 bundle.getString(CallkitConstants.EXTRA_CALLKIT_MISSED_CALL_CALLBACK_TEXT, "")
 
 
-            data.callingNotificationId = bundle.getString(CallkitConstants.EXTRA_CALLKIT_CALLING_ID)
+            data.callingNotificationId = bundle.getInt(CallkitConstants.EXTRA_CALLKIT_CALLING_ID)
             data.isShowCallingNotification =
                 bundle.getBoolean(CallkitConstants.EXTRA_CALLKIT_CALLING_SHOW, true)
             data.callingNotificationSubtitle =

@@ -3,9 +3,11 @@ package com.hiennv.flutter_callkit_incoming
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.annotation.NonNull
 import com.hiennv.flutter_callkit_incoming.Utils.Companion.reapCollection
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -27,23 +29,19 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
         @SuppressLint("StaticFieldLeak")
         private lateinit var instance: FlutterCallkitIncomingPlugin
 
-        fun getInstance(): FlutterCallkitIncomingPlugin? {
-            if (hasInstance()) {
-                return instance
-            }
-            return null
+        public fun getInstance(): FlutterCallkitIncomingPlugin {
+            return instance
         }
 
-        fun hasInstance(): Boolean {
+        public fun hasInstance(): Boolean {
             return ::instance.isInitialized
         }
 
         private val methodChannels = mutableMapOf<BinaryMessenger, MethodChannel>()
         private val eventChannels = mutableMapOf<BinaryMessenger, EventChannel>()
         private val eventHandlers = mutableListOf<WeakReference<EventCallbackHandler>>()
-        private val eventCallbacks = mutableListOf<WeakReference<CallkitEventCallback>>()
 
-        fun sendEvent(event: String, body: Map<String, Any?>) {
+        fun sendEvent(event: String, body: Map<String, Any>) {
             eventHandlers.reapCollection().forEach {
                 it.get()?.send(event, body)
             }
@@ -52,32 +50,6 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
         public fun sendEventCustom(event: String, body: Map<String, Any>) {
             eventHandlers.reapCollection().forEach {
                 it.get()?.send(event, body)
-            }
-        }
-
-        /**
-         * Register a callback to receive call events (accept/decline) natively.
-         * This allows other plugins/services to handle call events
-         * even when Flutter engine is terminated.
-         */
-        fun registerEventCallback(callback: CallkitEventCallback) {
-            eventCallbacks.add(WeakReference(callback))
-        }
-
-        /**
-         * Unregister an event callback.
-         */
-        fun unregisterEventCallback(callback: CallkitEventCallback) {
-            eventCallbacks.removeAll { it.get() == callback || it.get() == null }
-        }
-
-        /**
-         * Notify all registered event callbacks.
-         * Called internally when a call event occurs.
-         */
-        internal fun notifyEventCallbacks(event: CallkitEventCallback.CallEvent, callData: android.os.Bundle) {
-            eventCallbacks.reapCollection().forEach { callbackRef ->
-                callbackRef.get()?.onCallEvent(event, callData)
             }
         }
 
@@ -92,15 +64,8 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
         fun initSharedInstance(context: Context, binaryMessenger: BinaryMessenger) {
             if (!::instance.isInitialized) {
                 instance = FlutterCallkitIncomingPlugin()
-                instance.callkitSoundPlayerManager = CallkitSoundPlayerManager(context)
-                instance.callkitNotificationManager = CallkitNotificationManager(context, instance.callkitSoundPlayerManager)
+                instance.callkitNotificationManager = CallkitNotificationManager(context)
                 instance.context = context
-            } else {
-                // Re-initialize managers if they were destroyed but instance still exists
-                if (instance.callkitNotificationManager == null) {
-                    instance.callkitSoundPlayerManager = CallkitSoundPlayerManager(context)
-                    instance.callkitNotificationManager = CallkitNotificationManager(context, instance.callkitSoundPlayerManager)
-                }
             }
 
             val channel = MethodChannel(binaryMessenger, "flutter_callkit_incoming")
@@ -124,25 +89,14 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
     private var activity: Activity? = null
     private var context: Context? = null
     private var callkitNotificationManager: CallkitNotificationManager? = null
-    private var callkitSoundPlayerManager: CallkitSoundPlayerManager? = null
-
-    fun getCallkitNotificationManager(): CallkitNotificationManager? {
-        return callkitNotificationManager
-    }
-
-    fun getCallkitSoundPlayerManager(): CallkitSoundPlayerManager? {
-        return callkitSoundPlayerManager
-    }
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         sharePluginWithRegister(flutterPluginBinding)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            InAppCallManager(flutterPluginBinding.applicationContext).registerPhoneAccount()
-        }
     }
 
     public fun showIncomingNotification(data: Data) {
         data.from = "notification"
+        callkitNotificationManager?.showIncomingNotification(data.toBundle())
         //send BroadcastReceiver
         context?.sendBroadcast(
             CallkitIncomingBroadcastReceiver.getIntentIncoming(
@@ -153,7 +107,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
     }
 
     public fun showMissCallNotification(data: Data) {
-        callkitNotificationManager?.showMissCallNotification(data.toBundle())
+        callkitNotificationManager?.showIncomingNotification(data.toBundle())
     }
 
     public fun startCall(data: Data) {
@@ -199,10 +153,6 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                 "showCallkitIncoming" -> {
                     val data = Data(call.arguments() ?: HashMap())
                     data.from = "notification"
-                    println("#######showCallkitIncoming")
-               
-
-
                     //send BroadcastReceiver
                     context?.sendBroadcast(
                         CallkitIncomingBroadcastReceiver.getIntentIncoming(
@@ -210,24 +160,22 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                             data.toBundle()
                         )
                     )
-                    println("#######showCallkitIncoming ${context == null}")
-                    println("#######showCallkitIncoming ${data.toBundle()}")
-                    println("#######showCallkitIncoming 2")
-                    result.success(true)
+
+                    result.success("OK")
                 }
 
                 "showCallkitIncomingSilently" -> {
                     val data = Data(call.arguments() ?: HashMap())
                     data.from = "notification"
 
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "showMissCallNotification" -> {
                     val data = Data(call.arguments() ?: HashMap())
                     data.from = "notification"
                     callkitNotificationManager?.showMissCallNotification(data.toBundle())
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "startCall" -> {
@@ -239,7 +187,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                         )
                     )
 
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "muteCall" -> {
@@ -251,7 +199,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                     }
                     sendEvent(CallkitConstants.ACTION_CALL_TOGGLE_MUTE, map)
 
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "holdCall" -> {
@@ -263,50 +211,27 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                     }
                     sendEvent(CallkitConstants.ACTION_CALL_TOGGLE_HOLD, map)
 
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "isMuted" -> {
-                    result.success(true)
+                    result.success(false)
                 }
 
                 "endCall" -> {
-                    val calls = getDataActiveCalls(context)
                     val data = Data(call.arguments() ?: HashMap())
-                    val currentCall = calls.firstOrNull { it.id == data.id }
-                    if (currentCall != null && context != null) {
-                        if(currentCall.isAccepted) {
-                            context?.sendBroadcast(
-                                CallkitIncomingBroadcastReceiver.getIntentEnded(
-                                    requireNotNull(context),
-                                    currentCall.toBundle()
-                                )
-                            )
-                        }else {
-                            context?.sendBroadcast(
-                                CallkitIncomingBroadcastReceiver.getIntentDecline(
-                                    requireNotNull(context),
-                                    currentCall.toBundle()
-                                )
-                            )
-                        }
-                    }
-                    result.success(true)
+                    context?.sendBroadcast(
+                        CallkitIncomingBroadcastReceiver.getIntentEnded(
+                            requireNotNull(context),
+                            data.toBundle()
+                        )
+                    )
+
+                    result.success("OK")
                 }
 
                 "callConnected" -> {
-                    val calls = getDataActiveCalls(context)
-                    val data = Data(call.arguments() ?: HashMap())
-                    val currentCall = calls.firstOrNull { it.id == data.id }
-                    if (currentCall != null && context != null) {
-                        context?.sendBroadcast(
-                            CallkitIncomingBroadcastReceiver.getIntentConnected(
-                                requireNotNull(context),
-                                currentCall.toBundle()
-                            )
-                        )
-                    }
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "endAllCalls" -> {
@@ -329,7 +254,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                         }
                     }
                     removeAllCalls(context)
-                    result.success(true)
+                    result.success("OK")
                 }
 
                 "activeCalls" -> {
@@ -343,7 +268,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                 "silenceEvents" -> {
                     val silence = call.arguments as? Boolean ?: false
                     CallkitIncomingBroadcastReceiver.silenceEvents = silence
-                    result.success(true)
+                    result.success("")
                 }
 
                 "requestNotificationPermission" -> {
@@ -354,32 +279,24 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
                         }
                     }
                     callkitNotificationManager?.requestNotificationPermission(activity, map)
-                    result.success(true)
                 }
 
                 "requestFullIntentPermission" -> {
                     callkitNotificationManager?.requestFullIntentPermission(activity)
-                    result.success(true)
                 }
-
-                "canUseFullScreenIntent" -> {
-                    result.success(callkitNotificationManager?.canUseFullScreenIntent() ?: true)
-                }
-
                 // EDIT - clear the incoming notification/ring (after accept/decline/timeout)
                 "hideCallkitIncoming" -> {
                     val data = Data(call.arguments() ?: HashMap())
-                    callkitSoundPlayerManager?.stop()
+                    context?.stopService(Intent(context, CallkitSoundPlayerService::class.java))
                     callkitNotificationManager?.clearIncomingNotification(data.toBundle(), false)
-                    result.success(true)
                 }
 
                 "endNativeSubsystemOnly" -> {
-                    result.success(true)
+
                 }
 
                 "setAudioRoute" -> {
-                    result.success(true)
+
                 }
             }
         } catch (error: Exception) {
@@ -390,16 +307,6 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannels.remove(binding.binaryMessenger)?.setMethodCallHandler(null)
         eventChannels.remove(binding.binaryMessenger)?.setStreamHandler(null)
-
-        // Only destroy managers when all engine bindings are detached
-        // This prevents issues when foreground services detach but main app is still running
-        if (methodChannels.isEmpty() && eventChannels.isEmpty()) {
-            instance.callkitSoundPlayerManager?.destroy()
-            instance.callkitNotificationManager?.destroy()
-            instance.callkitSoundPlayerManager = null
-            instance.callkitNotificationManager = null
-            instance.context = null
-        }
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
@@ -418,7 +325,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
     }
 
     override fun onDetachedFromActivity() {
-        instance.activity = null
+
     }
 
     class EventCallbackHandler : EventChannel.StreamHandler {
@@ -429,7 +336,7 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
             eventSink = sink
         }
 
-        fun send(event: String, body: Map<String, Any?>) {
+        fun send(event: String, body: Map<String, Any>) {
             val data = mapOf(
                 "event" to event,
                 "body" to body
